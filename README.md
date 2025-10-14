@@ -1,331 +1,371 @@
-# e-Gov MCP
+# e-Gov MCP with Apps SDK
 
-e-Gov法令API（v2）を使用して、日本の法令情報を取得するためのMCPサーバーです。法人税法、消費税法、所得税法などの条文を簡単に検索・取得できます。
+日本のe-Gov法令データベースAPIにアクセスできるMCPサーバーに、OpenAI Apps SDKを統合したプロジェクトです。ChatGPTで美しいUIを使って法令を検索・閲覧できます。
 
-## 主な機能
+## 🎯 主な機能
 
-- 🔍 **法令検索** - 法令名での部分一致検索（「法人税法」「消費税法」など）
-- 📄 **条文取得** - 特定の条・項を指定して取得可能
-- 🔄 **JSON形式** - e-Gov API v2を使用し、クリーンなJSON形式でデータを返却
-- 🚀 **簡単セットアップ** - npxで即座に利用可能
+- 🔍 **法令検索** - キーワードで日本の法令を検索（法人税法、消費税法など）
+- 📄 **条文表示** - 特定の条や項を見やすいUIで表示
+- 🎨 **リッチUI** - React + Tailwind CSSで構築された美しいウィジェット
+- 🌐 **ChatGPT連携** - Apps SDKによるシームレスなChatGPT統合
 
-## インストール
+## 📋 前提条件
 
-### 前提条件
-- Node.js 18以上
-- APIキーは不要（e-Gov APIは公開されています）
+- **Node.js 18以上** - [nodejs.org](https://nodejs.org/)からインストール
+- **npm** - Node.jsに同梱されています
+- **ngrok** (オプション) - ローカルサーバーを外部公開する場合 [ngrok.com](https://ngrok.com/)
 
-### ローカルでビルド
+## 🚀 クイックスタート（非エンジニア向け）
+
+### ステップ1: プロジェクトのセットアップ
 
 ```bash
-cd /path/to/e-gov-mcp
+# 1. プロジェクトフォルダに移動
+cd /Users/hiroshimago/Documents/MCP-folder/e-gov-mcp-apps-sdk
+
+# 2. 依存関係をインストール
 npm install
+
+# 3. UIコンポーネントをビルド
 npm run build
+
+# ※ または、UIだけ先にビルドする場合
+# npm run build:ui
 ```
 
-## セットアップ方法
+### ステップ2: サーバーを起動
 
-### Claude Code (CLI)
+#### オプションA: 本番モード
 
 ```bash
-claude mcp add "e-Gov MCP" -s user -- npx @gonuts555/e-gov-mcp@latest
+npm start
 ```
 
-削除する場合：
+サーバーが `http://localhost:8000` で起動します。
+
+#### オプションB: 開発モード（2つのターミナルが必要）
+
+**ターミナル1 - UIの開発サーバー:**
+```bash
+npm run serve
+# または
+npm run dev
+```
+
+**ターミナル2 - MCPサーバー:**
+```bash
+npm run dev:server
+```
+
+### ステップ3: ngrokで外部公開（ChatGPTで使う場合）
+
+ChatGPTから使うには、ローカルサーバーをインターネットに公開する必要があります。
+
+#### 3-1. ngrokのインストール
+
+1. [ngrok.com](https://ngrok.com/)にアクセス
+2. アカウントを作成（無料）
+3. お使いのOSに対応したngrokをダウンロード
+4. ダウンロードしたファイルを解凍
+5. ターミナルから使えるように設定：
+
+**macOS/Linux:**
+```bash
+# 解凍したngrokをPATHに追加
+sudo mv ngrok /usr/local/bin/
+```
+
+**Windows:**
+- ngrok.exeをダウンロード
+- 任意のフォルダに配置
+- システム環境変数のPATHに追加
+
+#### 3-2. ngrokの認証設定
+
+ngrokのダッシュボードから認証トークンを取得して設定：
 
 ```bash
-claude mcp remove "e-Gov MCP"
+ngrok config add-authtoken YOUR_AUTH_TOKEN_HERE
 ```
 
-### Cursor
+#### 3-3. ngrokでサーバーを公開
 
-`.cursor/mcp.json` に以下を追加：
-
-```json
-{
-  "mcpServers": {
-    "e-gov-mcp": {
-      "command": "npx",
-      "args": ["-y", "@gonuts555/e-gov-mcp@latest"],
-      "autoStart": true
-    }
-  }
-}
-```
-
-**注意:** このリポジトリには `.cursor/mcp.json` は含まれていません。上記の設定を手動で追加してください。
-
-### その他のクライアント
-
-<details>
-<summary>VS Code</summary>
+別のターミナルウィンドウで：
 
 ```bash
-code --add-mcp '{"name":"e-gov-mcp","command":"npx","args":["-y","@gonuts555/e-gov-mcp@latest"]}'
+ngrok http 8000
 ```
 
-</details>
+以下のような出力が表示されます：
 
-<details>
-<summary>Claude Desktop</summary>
+```
+Session Status                online
+Account                       あなたの名前 (Plan: Free)
+Version                       3.x.x
+Region                        Japan (jp)
+Latency                       -
+Web Interface                 http://127.0.0.1:4040
+Forwarding                    https://abc123.ngrok-free.app -> http://localhost:8000
+```
 
-MCPインストールガイドに従って、上記の標準設定を使用してください。
+**重要:** `https://abc123.ngrok-free.app` の部分があなたの公開URLです。この URL は ngrok を起動するたびに変わります（有料プランでは固定可能）。
 
-</details>
+### ステップ4: ChatGPTに接続
 
-<details>
-<summary>LM Studio</summary>
+1. ChatGPT（有料版）にログイン
+2. 設定 → Connectors（コネクタ）を開く
+3. 「新しいコネクタを追加」をクリック
+4. 以下の情報を入力：
 
-- Command: `npx`
-- Args: `["-y", "@gonuts555/e-gov-mcp@latest"]`
-- Enabled: true
+```
+名前: e-Gov 法令検索
+URL: https://abc123.ngrok-free.app/mcp
+説明: 日本の法令を検索・閲覧できます
+```
 
-</details>
+5. 保存して有効化
 
-<details>
-<summary>Goose</summary>
+### ステップ5: 使ってみる
 
-- Type: STDIO
-- Command: `npx`
-- Args: `@gonuts555/e-gov-mcp@latest`
-- Enabled: true
+ChatGPTで以下のように質問してみてください：
 
-</details>
+```
+法人税法を検索して
+```
 
-<details>
-<summary>opencode</summary>
+```
+法人税法の第22条第4項を表示して
+```
 
-`~/.config/opencode/opencode.json`:
+```
+消費税法を検索して
+```
 
+## 🛠️ 開発者向け情報
+
+### プロジェクト構造
+
+```
+e-gov-mcp-apps-sdk/
+├── server/              # MCPサーバー（TypeScript）
+│   └── index.ts        # メインサーバーファイル
+├── ui-src/             # UIコンポーネント（React + TypeScript）
+│   ├── e-gov-search/   # 法令検索ウィジェット
+│   └── e-gov-article/  # 条文表示ウィジェット
+├── assets/             # ビルド済みアセット（自動生成）
+├── build/              # サーバービルド出力（自動生成）
+├── vite.config.mts     # Viteビルド設定
+├── build-all.mts       # ビルドスクリプト
+└── package.json        # プロジェクト設定
+```
+
+### 利用可能なスクリプト
+
+```bash
+# すべてをビルド（UI + サーバー）
+npm run build
+
+# UIのみビルド
+npm run build:ui
+
+# サーバーのみビルド
+npm run build:server
+
+# UI開発サーバー起動（ポート4444）
+npm run dev
+
+# UIの静的ファイルサーブ（ビルド後）
+npm run serve
+
+# サーバー開発モード（ホットリロード）
+npm run dev:server
+
+# 本番サーバー起動
+npm start
+```
+
+### 環境変数
+
+プロジェクトルートに `.env` ファイルを作成できます：
+
+```env
+# MCPサーバー名（オプション）
+MCP_NAME=e-gov-mcp
+
+# サーバーポート（デフォルト: 8000）
+PORT=8000
+
+# アセットのベースURL
+# ローカル開発: http://localhost:4444
+# 本番環境: あなたのCDNまたはホスティングURL
+ASSETS_BASE_URL=http://localhost:4444
+```
+
+### アーキテクチャ
+
+#### 1. MCPサーバー (server/index.ts)
+
+- **SSE（Server-Sent Events）** を使用したHTTPサーバー
+- e-Gov API v2との通信
+- ツールレスポンスにウィジェットメタデータを含める
+
+#### 2. UIウィジェット (ui-src/)
+
+- **React 19** + **TypeScript**
+- **Tailwind CSS** でスタイリング
+- **Lucide React** でアイコン
+- **Vite** でビルド
+
+#### 3. データフロー
+
+```
+ChatGPT → MCP Server → e-Gov API
+                    ↓
+                Widget HTML + Data
+                    ↓
+            ChatGPT UI (表示)
+```
+
+### カスタマイズ
+
+#### ウィジェットの見た目を変更
+
+`ui-src/e-gov-search/EGovSearchWidget.tsx` または `ui-src/e-gov-article/EGovArticleWidget.tsx` を編集後：
+
+```bash
+npm run build:ui
+```
+
+#### 新しいウィジェットを追加
+
+1. `ui-src/new-widget/` フォルダを作成
+2. `index.tsx` と `YourWidget.tsx` を作成
+3. `npm run build:ui` で自動的に検出されます
+4. `server/index.ts` に新しいツール定義を追加
+
+## 📚 API仕様
+
+### 利用可能なツール
+
+#### 1. search_laws - 法令検索
+
+**パラメータ:**
+- `keyword` (string, optional): 法令名（部分一致）
+- `lawNum` (string, optional): 法令番号
+- `lawType` (string, optional): 法令種別
+- `limit` (number, optional): 最大取得件数（デフォルト: 10）
+
+**例:**
 ```json
 {
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "e-gov-mcp": {
-      "type": "local",
-      "command": ["npx", "-y", "@gonuts555/e-gov-mcp@latest"],
-      "enabled": true
-    }
-  }
+  "keyword": "法人税法",
+  "limit": 5
 }
 ```
 
-</details>
+#### 2. get_law_data - 法令データ取得
 
-<details>
-<summary>Qodo Gen</summary>
+**パラメータ:**
+- `lawId` (string, required): Law ID
+- `articleNum` (string, optional): 条番号
+- `paragraphNum` (string, optional): 項番号
 
-新しいMCPを追加し、上記の標準JSON設定を使用してください。
-
-</details>
-
-<details>
-<summary>Windsurf</summary>
-
-ドキュメントを参照し、上記の標準設定を使用してください。
-
-</details>
-
-## 利用可能なツール
-
-### search_laws
-
-e-Gov法令データベースから法令を検索します。
-
-**入力パラメータ:**
-- `keyword` (string, オプション): 法令名または略称（部分一致）
-  - 例: `"法人税法"`, `"消費税"`, `"所得税"`
-- `lawNum` (string, オプション): 法令番号
-  - 例: `"昭和四十年法律第三十四号"`
-- `lawType` (string, オプション): 法令種別
-  - `"Constitution"` - 憲法
-  - `"Act"` - 法律
-  - `"CabinetOrder"` - 政令
-  - `"ImperialOrder"` - 勅令
-  - `"MinisterialOrdinance"` - 省令
-- `limit` (number, オプション): 最大取得件数（デフォルト: 10, 最大: 100）
-
-**出力:**
+**例:**
 ```json
 {
-  "total_count": 10,
-  "count": 3,
-  "laws": [
-    {
-      "law_info": {
-        "law_id": "340AC0000000034",
-        "law_num": "昭和四十年法律第三十四号",
-        ...
-      },
-      "revision_info": {
-        "law_title": "法人税法",
-        "law_title_kana": "ほうじんぜいほう",
-        "category": "国税",
-        ...
-      }
-    }
-  ]
+  "lawId": "340AC0000000034",
+  "articleNum": "22",
+  "paragraphNum": "4"
 }
 ```
-
-### get_law_data
-
-Law IDを使用して法令の詳細を取得します。
-
-**入力パラメータ:**
-- `lawId` (string, **必須**): search_lawsで取得したLaw ID
-  - 例: `"340AC0000000034"` (法人税法)
-  - 例: `"363AC0000000108"` (消費税法)
-- `articleNum` (string, オプション): 取得する条の番号
-  - 例: `"22"` (第22条)
-  - 指定しない場合、最初の20条の概要を返します
-- `paragraphNum` (string, オプション): 取得する項の番号（articleNumと併用）
-  - 例: `"4"` (第4項)
-
-**出力:**
-
-特定の条・項を指定した場合:
-```json
-{
-  "lawInfo": {...},
-  "revisionInfo": {...},
-  "article": {
-    "tag": "Article",
-    "attr": { "Num": "22" },
-    "children": [
-      {
-        "tag": "ArticleTitle",
-        "children": ["第二十二条"]
-      },
-      {
-        "tag": "Paragraph",
-        "attr": { "Num": "4" },
-        "children": [...]
-      }
-    ]
-  },
-  "note": "Showing Article 22, Paragraph 4"
-}
-```
-
-## 使用例
-
-### 例1: 法人税法を検索
-
-```json
-{
-  "name": "search_laws",
-  "arguments": {
-    "keyword": "法人税法",
-    "limit": 3
-  }
-}
-```
-
-### 例2: 法人税法第22条第4項を取得
-
-```json
-{
-  "name": "get_law_data",
-  "arguments": {
-    "lawId": "340AC0000000034",
-    "articleNum": "22",
-    "paragraphNum": "4"
-  }
-}
-```
-
-**取得される内容:**
-> 第二項に規定する当該事業年度の収益の額及び前項各号に掲げる額は、別段の定めがあるものを除き、一般に公正妥当と認められる会計処理の基準に従つて計算されるものとする。
-
-### 例3: 消費税法の納税義務（第5条）を取得
-
-```json
-{
-  "name": "get_law_data",
-  "arguments": {
-    "lawId": "363AC0000000108",
-    "articleNum": "5"
-  }
-}
-```
-
-### 例4: 所得税法を検索
-
-```json
-{
-  "name": "search_laws",
-  "arguments": {
-    "keyword": "所得税",
-    "limit": 5
-  }
-}
-```
-
-## よくある質問
 
 ### 主要な法令のLaw ID
 
-参考までに、よく使われる法令のLaw IDを記載します：
-
 | 法令名 | Law ID |
 |--------|---------|
-| 法人税法 | `340AC0000000034` |
-| 消費税法 | `363AC0000000108` |
-| 所得税法 | `322AC0000000033` |
-| 相続税法 | `325AC0000000073` |
-| 国税通則法 | `337AC0000000066` |
+| 法人税法 | 340AC0000000034 |
+| 消費税法 | 363AC0000000108 |
+| 所得税法 | 322AC0000000033 |
+| 相続税法 | 325AC0000000073 |
+| 国税通則法 | 337AC0000000066 |
 
-### 検索できない場合
+## 🔧 トラブルシューティング
 
-1. **キーワードを短くする**: 「法人税法施行令」ではなく「法人税」で検索
-2. **部分一致を活用**: 「消費税」で検索すると「消費税法」「消費税法施行令」などがヒット
-3. **limitを増やす**: デフォルトは10件、必要に応じて増やしてください
+### ポートが既に使用されている
 
-### 条文が見つからない場合
+```bash
+# ポート8000が使われている場合
+PORT=8001 npm start
+```
 
-- 条番号は文字列で指定: `"22"` (数値の`22`ではない)
-- 存在しない条を指定するとエラーメッセージが返ります
+### UIが表示されない
 
-## トラブルシューティング
+1. UIがビルドされているか確認:
+   ```bash
+   npm run build:ui
+   ls assets/
+   ```
 
-- **ネットワークエラー**: e-Gov APIへのアクセスにインターネット接続が必要です
-- **Node 18以上が必要**: `node -v` でバージョンを確認
-- **ローカルテスト**: `npx @gonuts555/e-gov-mcp@latest` でサーバーが起動するか確認
-- **パッケージ内容の確認**: `npm pack --dry-run` で公開ファイルを確認
+2. アセットサーバーが起動しているか確認（開発モード）:
+   ```bash
+   npm run serve
+   ```
 
-## 参考リンク
+### ngrokの接続が切れる
 
-- [MCP SDK ドキュメント](https://modelcontextprotocol.io/docs/sdks)
-- [MCP アーキテクチャ](https://modelcontextprotocol.io/docs/learn/architecture)
-- [MCP サーバー概念](https://modelcontextprotocol.io/docs/learn/server-concepts)
-- [MCP サーバー仕様](https://modelcontextprotocol.io/specification/2025-06-18/server/index)
-- [e-Gov 法令API Swagger UI](https://laws.e-gov.go.jp/api/2/swagger-ui)
-- [e-Gov 法令API Redoc](https://laws.e-gov.go.jp/api/2/redoc/)
+無料プランでは2時間でセッションが切れます。再度 `ngrok http 8000` を実行し、ChatGPTのコネクタURLを更新してください。
 
-## 技術仕様
+### e-Gov APIエラー
 
-### 使用API
-- **e-Gov 法令API v2** を使用
-- レスポンス形式: JSON
-- 認証: 不要（公開API）
+- インターネット接続を確認
+- e-Gov APIが稼働しているか確認: https://laws.e-gov.go.jp/
 
-### データ形式
-- すべてのレスポンスはJSON形式
-- XMLパースは不要
-- 構造化されたデータで扱いやすい
+## 📖 参考リンク
 
-## ライセンス
+- [OpenAI Apps SDK Examples](https://github.com/openai/openai-apps-sdk-examples)
+- [Model Context Protocol (MCP)](https://modelcontextprotocol.io/)
+- [e-Gov 法令API](https://laws.e-gov.go.jp/api/2/redoc/)
+- [ngrok Documentation](https://ngrok.com/docs)
+
+## 🎓 学習リソース
+
+- [ChatGPT Apps SDK の使い方 - note](https://note.com/npaka/n/n978ab63bd4fb)
+- [ChatGPT Apps SDK 導入ガイド](https://azukiazusa.dev/blog/chatgpt-apps-sdk/)
+
+## 📝 ライセンス
 
 MIT
 
-## 開発・貢献
+## 🤝 貢献
 
-バグ報告や機能要望は [GitHub Issues](https://github.com/Go-555/e-gov-mcp/issues) へお願いします。
+バグ報告や機能要望は Issue でお願いします。
 
 ---
 
-**パッケージ:** `@gonuts555/e-gov-mcp`  
-**バージョン:** 1.0.3  
-**npm:** https://www.npmjs.com/package/@gonuts555/e-gov-mcp  
-**GitHub:** https://github.com/Go-555/e-gov-mcp
+**作成日:** 2025年10月  
+**バージョン:** 1.0.0
+
+## 💡 よくある質問
+
+### Q: 無料で使えますか？
+
+A: はい、以下は無料です：
+- e-Gov API（無料の公開API）
+- ngrok（無料プラン、2時間制限あり）
+- このMCPサーバー（MIT ライセンス）
+
+ただし、ChatGPTのApps SDK機能は有料プラン（Plus以上）が必要です。
+
+### Q: デプロイできますか？
+
+A: はい。以下のサービスにデプロイ可能です：
+- Render
+- Railway
+- Heroku
+- AWS/GCP/Azure
+
+デプロイ後は環境変数 `ASSETS_BASE_URL` をデプロイ先のURLに変更してください。
+
+### Q: UIをカスタマイズできますか？
+
+A: はい。`ui-src/` 内のReactコンポーネントを自由に編集できます。Tailwind CSSでスタイリングされています。

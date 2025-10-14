@@ -1,46 +1,55 @@
 {
-  "name": "@gonuts555/e-gov-mcp",
-  "version": "1.0.3",
-  "description": "MCP server for accessing Japanese e-Gov law database API",
+  "name": "@gonuts555/e-gov-mcp-apps-sdk",
+  "version": "1.0.0",
+  "description": "e-Gov MCP server with Apps SDK UI support",
   "type": "module",
-  "main": "./build/index.js",
-  "bin": {
-    "e-gov-mcp": "./build/index.js"
-  },
-  "files": [
-    "build"
-  ],
+  "main": "./build/server/index.js",
   "scripts": {
-    "build": "tsc",
-    "prepare": "npm run build",
-    "start": "node build/index.js"
+    "build": "tsx ./build-all.mts",
+    "build:ui": "vite build --config vite.config.mts",
+    "build:server": "tsc -p tsconfig.server.json",
+    "dev": "vite --config vite.config.mts",
+    "dev:server": "tsx watch server/index.ts",
+    "serve": "serve -s ./assets -p 4444 --cors",
+    "start": "node build/server/index.js",
+    "prepare": "npm run build"
   },
   "keywords": [
     "mcp",
     "e-gov",
     "law",
     "japan",
-    "legislation"
+    "apps-sdk",
+    "openai"
   ],
   "author": "",
   "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/Go-555/e-gov-mcp.git"
-  },
-  "homepage": "https://github.com/Go-555/e-gov-mcp#readme",
-  "bugs": {
-    "url": "https://github.com/Go-555/e-gov-mcp/issues"
-  },
   "engines": {
     "node": ">=18"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.4",
-    "dotenv": "^16.4.5"
+    "dotenv": "^16.4.5",
+    "zod": "^3.24.1"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.1.11",
     "@types/node": "^22.10.2",
-    "typescript": "^5.7.2"
+    "@types/react": "^19.1.12",
+    "@types/react-dom": "^19.1.9",
+    "@vitejs/plugin-react": "^4.5.2",
+    "autoprefixer": "^10.4.21",
+    "clsx": "^2.1.1",
+    "fast-glob": "^3.3.3",
+    "framer-motion": "^12.23.12",
+    "lucide-react": "^0.536.0",
+    "postcss": "^8.5.6",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "serve": "^14.2.4",
+    "tailwindcss": "^4.1.11",
+    "tsx": "^4.20.4",
+    "typescript": "^5.7.2",
+    "vite": "^7.1.1"
   }
 }
