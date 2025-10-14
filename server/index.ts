@@ -41,7 +41,7 @@ type EGovWidget = {
 // Assets configuration
 // After running `npm run build`, update this hash to match the generated files
 // Or set ASSETS_VERSION in your .env file
-const ASSETS_VERSION = process.env.ASSETS_VERSION || "0000";
+const ASSETS_VERSION = process.env.ASSETS_VERSION || "9252";
 const ASSETS_BASE_URL = process.env.ASSETS_BASE_URL || "http://localhost:4444";
 
 // Read inline HTML if available
@@ -69,17 +69,8 @@ function getInlineHtml(name: string): string {
 
 const widgets: EGovWidget[] = [
   {
-    id: "search_laws",
-    title: "FOX条文 - 法令検索",
-    templateUri: "ui://widget/e-gov-search.html",
-    invoking: "🦊 法令を検索しています...",
-    invoked: "✅ 検索結果を表示しました",
-    html: getInlineHtml("e-gov-search"),
-    description: "FOX条文: 日本の法令データベースから法令を検索します。キーワード、法令番号、または法令種別で検索できます。",
-  },
-  {
     id: "get_law_data",
-    title: "FOX条文 - 条文取得",
+    title: "FOX条文 - 条文表示",
     templateUri: "ui://widget/e-gov-article.html",
     invoking: "🦊 条文を取得しています...",
     invoked: "✅ 条文を表示しました",
@@ -322,17 +313,16 @@ const getLawDataParser = z.object({
 const tools: Tool[] = [
   {
     name: "search_laws",
-    description: widgets[0].description,
+    description: "FOX条文: 日本の法令データベースから法令を検索します。キーワード、法令番号、または法令種別で検索できます。",
     inputSchema: searchLawsInputSchema,
-    title: widgets[0].title,
-    _meta: widgetMeta(widgets[0]),
+    title: "FOX条文 - 法令検索",
   },
   {
     name: "get_law_data",
-    description: widgets[1].description,
+    description: widgets[0].description,
     inputSchema: getLawDataInputSchema,
-    title: widgets[1].title,
-    _meta: widgetMeta(widgets[1]),
+    title: widgets[0].title,
+    _meta: widgetMeta(widgets[0]),
   },
 ];
 
@@ -411,15 +401,10 @@ function createEGovMCPServer(): Server {
   );
 
   server.setRequestHandler(CallToolRequestSchema, async (request: CallToolRequest) => {
-    const widget = widgetsById.get(request.params.name);
-
-    if (!widget) {
-      throw new Error(`Unknown tool: ${request.params.name}`);
-    }
-
     try {
       let structuredContent: any = {};
       let responseText = "";
+      let responseMeta: any = undefined;
 
       if (request.params.name === "search_laws") {
         const args = searchLawsParser.parse(request.params.arguments ?? {});
@@ -432,19 +417,22 @@ function createEGovMCPServer(): Server {
 
         structuredContent = results;
         responseText = `${results.count}件の法令が見つかりました。`;
+        // search_lawsはウィジェットなしで動作
       } else if (request.params.name === "get_law_data") {
+        const widget = widgetsById.get(request.params.name);
+        if (!widget) {
+          throw new Error(`Unknown widget for tool: ${request.params.name}`);
+        }
+
         const args = getLawDataParser.parse(request.params.arguments ?? {});
         const lawData = await getLawData(args.lawId, args.articleNum, args.paragraphNum);
 
         structuredContent = lawData;
         responseText = lawData.note || "法令データを取得しました。";
+        responseMeta = widgetMeta(widget);
+      } else {
+        throw new Error(`Unknown tool: ${request.params.name}`);
       }
-
-      // Inject data into widget HTML
-      const htmlWithData = widget.html.replace(
-        "</div>",
-        `</div><script>window.widgetData = ${JSON.stringify(structuredContent)};</script>`
-      );
 
       return {
         content: [
@@ -454,11 +442,7 @@ function createEGovMCPServer(): Server {
           },
         ],
         structuredContent,
-        _meta: {
-          ...widgetMeta(widget),
-          "openai/outputTemplate": widget.templateUri,
-          "openai/outputTemplateOverride": htmlWithData,
-        },
+        ...(responseMeta ? { _meta: responseMeta } : {}),
       };
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
