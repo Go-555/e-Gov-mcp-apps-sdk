@@ -176,9 +176,16 @@ for (const name of builtNames) {
   const css = fs.existsSync(cssPath)
     ? fs.readFileSync(cssPath, { encoding: "utf8" })
     : "";
-  const js = fs.existsSync(jsPath)
+  let js = fs.existsSync(jsPath)
     ? fs.readFileSync(jsPath, { encoding: "utf8" })
     : "";
+
+  // Replace relative asset paths with absolute URLs
+  // Replace /asset-name-hash.ext with http://localhost:8000/asset-name-hash.ext
+  js = js.replace(
+    /["']\/([a-zA-Z0-9_-]+\.(png|jpg|jpeg|gif|svg|webp))["']/g,
+    '"http://localhost:8000/$1"'
+  );
 
   const cssBlock = css ? `\n  <style>\n${css}\n  </style>\n` : "";
   const jsBlock = js ? `\n  <script type="module">\n${js}\n  </script>` : "";

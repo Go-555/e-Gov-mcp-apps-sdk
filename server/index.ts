@@ -543,6 +543,38 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
 
   const url = new URL(req.url, `http://${req.headers.host ?? "localhost"}`);
 
+  // Serve static assets (images, CSS, JS)
+  if (url.pathname.startsWith("/assets/") || url.pathname.match(/\.(png|jpg|jpeg|gif|svg|css|js)$/)) {
+    // Remove leading slash and /assets/ prefix if present
+    const filename = url.pathname.replace(/^\/assets\//, "").replace(/^\//, "");
+    // NOTE: compiled server lives in build/server, real assets live in project-root/assets
+    const assetPath = join(__dirname, "..", "..", "assets", filename);
+    console.log(`[Asset Request] pathname: ${url.pathname}, filename: ${filename}, assetPath: ${assetPath}`);
+    try {
+      const content = readFileSync(assetPath);
+      const ext = assetPath.split(".").pop()?.toLowerCase();
+      const contentType = ext === "png" ? "image/png" :
+                         ext === "jpg" || ext === "jpeg" ? "image/jpeg" :
+                         ext === "svg" ? "image/svg+xml" :
+                         ext === "css" ? "text/css" :
+                         ext === "js" ? "application/javascript" :
+                         "application/octet-stream";
+      
+      res.writeHead(200, {
+        "Content-Type": contentType,
+        "Cache-Control": "public, max-age=31536000",
+        "Access-Control-Allow-Origin": "*",
+      });
+      res.end(content);
+      return;
+    } catch (error) {
+      console.error(`Failed to serve asset: ${url.pathname}`, error);
+      res.writeHead(404, { "Content-Type": "text/plain" });
+      res.end("Not Found");
+      return;
+    }
+  }
+
   if (req.method === "OPTIONS" && (url.pathname === ssePath || url.pathname === postPath)) {
     res.writeHead(204, {
       "Access-Control-Allow-Origin": "*",
