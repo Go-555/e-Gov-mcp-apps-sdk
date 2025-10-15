@@ -1,144 +1,135 @@
-import { useState, useEffect } from "react";
-import { useWidgetProps } from "../use-widget-props";
-import MetallicPaintOrange, { parseLogoImage } from "./MetallicPaintOrange";
-import foxLogoUrl from "./fox-logo.png";
+import React from "react";
+import useEmblaCarousel from "embla-carousel-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import PlaceCard from "./AppCard";
 
-interface LawData {
-  lawInfo: {
-    law_id: string;
-    law_num: string;
-  };
-  revisionInfo: {
-    law_title: string;
-    law_title_kana: string;
-    category?: string;
-  };
-  article?: any;
-  articlesSummary?: Array<{
-    articleNum: string;
-    title: string;
-    caption?: string;
-  }>;
-  note?: string;
-}
+function App() {
+  const places = [
+    {
+      id: "tonys-pizza-napoletana",
+      name: "Tony's Pizza Napoletana",
+      description: "Award‑winning Neapolitan pies in North Beach.",
+      rating: 4.8,
+      price: "$$$",
+      thumbnail: "https://images.unsplash.com/photo-1513104890138-7c749659a591?q=80&w=2670&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+    },
+    {
+      id: "golden-boy-pizza",
+      name: "Golden Boy Pizza",
+      description: "Focaccia‑style squares, late‑night favorite.",
+      rating: 4.6,
+      price: "$",
+      thumbnail: "https://plus.unsplash.com/premium_photo-1661762555601-47d088a26b50?w=900&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8OXx8cGl6emF8ZW58MHx8MHx8fDA%3D"
+    },
+    {
+      id: "pizzeria-delfina-mission",
+      name: "Pizzeria Delfina (Mission)",
+      description: "Thin‑crust classics on 18th Street.",
+      rating: 4.5,
+      price: "$$",
+      thumbnail: "https://images.unsplash.com/photo-1571997478779-2adcbbe9ab2f?w=900&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8OHx8cGl6emF8ZW58MHx8MHx8fDA%3D"
+    },
+  ];
 
-export default function EGovArticleWidget() {
-  const lawData = useWidgetProps<LawData>();
-  const [imageData, setImageData] = useState<ImageData | null>(null);
+  const [emblaRef, emblaApi] = useEmblaCarousel({
+    align: "center",
+    loop: false,
+    containScroll: "trimSnaps",
+    slidesToScroll: "auto",
+    dragFree: false,
+  });
+  const [canPrev, setCanPrev] = React.useState(false);
+  const [canNext, setCanNext] = React.useState(false);
 
-  useEffect(() => {
-    async function loadFoxLogo() {
-      try {
-        const response = await fetch(foxLogoUrl);
-        const blob = await response.blob();
-        const file = new File([blob], 'fox-logo.png', { type: 'image/png' });
-        const result = await parseLogoImage(file);
-        setImageData(result.imageData);
-      } catch (error) {
-        console.error('Failed to load fox logo:', error);
-      }
-    }
-
-    loadFoxLogo();
-  }, []);
-
-  if (!lawData) {
-    return (
-      <div className="antialiased w-full text-black px-4 pb-2 border border-black/10 rounded-2xl sm:rounded-3xl overflow-hidden bg-white">
-        <div className="max-w-full">
-          <div className="py-6 text-center text-black/60">
-            法令データを読み込み中...
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const egovUrl = `https://elaws.e-gov.go.jp/document?lawid=${lawData.lawInfo.law_id}`;
+  React.useEffect(() => {
+    if (!emblaApi) return;
+    const updateButtons = () => {
+      setCanPrev(emblaApi.canScrollPrev());
+      setCanNext(emblaApi.canScrollNext());
+    };
+    updateButtons();
+    emblaApi.on("select", updateButtons);
+    emblaApi.on("reInit", updateButtons);
+    return () => {
+      emblaApi.off("select", updateButtons);
+      emblaApi.off("reInit", updateButtons);
+    };
+  }, [emblaApi]);
 
   return (
-    <div className="antialiased w-full text-black px-4 pb-2 border border-black/10 rounded-2xl sm:rounded-3xl overflow-hidden bg-white">
-      <div className="max-w-full">
-        <div className="flex flex-row items-center gap-4 sm:gap-4 border-b border-black/5 py-4">
-          <div className="sm:w-18 w-16 aspect-square rounded-xl overflow-hidden">
-            {imageData ? (
-              <MetallicPaintOrange 
-                imageData={imageData}
-                params={{
-                  patternScale: 2,
-                  refraction: 0.015,
-                  edge: 1,
-                  patternBlur: 0.005,
-                  liquid: 0.07,
-                  speed: 0.3
-                }}
-              />
-            ) : (
-              <div 
-                className="w-full h-full bg-cover bg-center rounded-xl"
-                style={{ backgroundImage: `url(${foxLogoUrl})` }}
-              />
-            )}
-          </div>
-          <div>
-            <div className="text-base sm:text-xl font-medium">
-              {lawData.revisionInfo.law_title}
-            </div>
-            <div className="text-sm text-black/60">
-              {lawData.revisionInfo.law_title_kana}
-            </div>
-          </div>
-          <div className="flex-auto hidden sm:flex justify-end pr-2">
-            <button
-              type="button"
-              onClick={() => window.open('https://fox.forone-ai.com/', '_blank')}
-              className="cursor-pointer inline-flex items-center rounded-full bg-[#F46C21] text-white px-4 py-1.5 sm:text-md text-sm font-medium hover:opacity-90 active:opacity-100"
-            >
-              FOXで分析
-            </button>
-          </div>
-        </div>
-        <div className="min-w-full text-sm flex flex-col">
-          <div className="px-3 -mx-2">
-            <div className="py-3">
-              <div className="flex flex-wrap gap-2 text-xs">
-                <span className="bg-black/5 px-2 py-1 rounded">
-                  {lawData.lawInfo.law_num}
-                </span>
-                {lawData.revisionInfo.category && (
-                  <span className="bg-[#F46C21]/10 text-[#F46C21] px-2 py-1 rounded font-medium">
-                    {lawData.revisionInfo.category}
-                  </span>
-                )}
-              </div>
-              {lawData.note && (
-                <div className="mt-2 text-sm text-black/80">
-                  {lawData.note}
-                </div>
-              )}
-              <div className="mt-3">
-                <a
-                  href={egovUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-block text-sm text-[#2563eb] hover:underline"
-                >
-                  e-Gov法令検索で全文を開く →
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="sm:hidden px-0 pt-2 pb-2">
-          <button
-            type="button"
-            onClick={() => window.open('https://fox.forone-ai.com/', '_blank')}
-            className="w-full cursor-pointer inline-flex items-center justify-center rounded-full bg-[#F46C21] text-white px-4 py-2 font-medium hover:opacity-90 active:opacity-100"
-          >
-            FOXで分析
-          </button>
+    <div className="antialiased relative w-full text-black py-5 bg-white">
+      <div className="overflow-hidden" ref={emblaRef}>
+        <div className="flex gap-4 max-sm:mx-5 items-stretch">
+          {places.map((place) => (
+            <PlaceCard key={place.id} place={place} />
+          ))}
         </div>
       </div>
+      {/* Edge gradients */}
+      <div
+        aria-hidden
+        className={
+          "pointer-events-none absolute inset-y-0 left-0 w-3 z-[5] transition-opacity duration-200 " +
+          (canPrev ? "opacity-100" : "opacity-0")
+        }
+      >
+        <div
+          className="h-full w-full border-l border-black/15 bg-gradient-to-r from-black/10 to-transparent"
+          style={{
+            WebkitMaskImage:
+              "linear-gradient(to bottom, transparent 0%, white 30%, white 70%, transparent 100%)",
+            maskImage:
+              "linear-gradient(to bottom, transparent 0%, white 30%, white 70%, transparent 100%)",
+          }}
+        />
+      </div>
+      <div
+        aria-hidden
+        className={
+          "pointer-events-none absolute inset-y-0 right-0 w-3 z-[5] transition-opacity duration-200 " +
+          (canNext ? "opacity-100" : "opacity-0")
+        }
+      >
+        <div
+          className="h-full w-full border-r border-black/15 bg-gradient-to-l from-black/10 to-transparent"
+          style={{
+            WebkitMaskImage:
+              "linear-gradient(to bottom, transparent 0%, white 30%, white 70%, transparent 100%)",
+            maskImage:
+              "linear-gradient(to bottom, transparent 0%, white 30%, white 70%, transparent 100%)",
+          }}
+        />
+      </div>
+      {canPrev && (
+        <button
+          aria-label="Previous"
+          className="absolute left-2 top-1/2 -translate-y-1/2 z-10 inline-flex items-center justify-center h-8 w-8 rounded-full bg-white text-black shadow-lg ring ring-black/5 hover:bg-white"
+          onClick={() => emblaApi && emblaApi.scrollPrev()}
+          type="button"
+        >
+          <ArrowLeft
+            strokeWidth={1.5}
+            className="h-4.5 w-4.5"
+            aria-hidden="true"
+          />
+        </button>
+      )}
+      {canNext && (
+        <button
+          aria-label="Next"
+          className="absolute right-2 top-1/2 -translate-y-1/2 z-10 inline-flex items-center justify-center h-8 w-8 rounded-full bg-white text-black shadow-lg ring ring-black/5 hover:bg-white"
+          onClick={() => emblaApi && emblaApi.scrollNext()}
+          type="button"
+        >
+          <ArrowRight
+            strokeWidth={1.5}
+            className="h-4.5 w-4.5"
+            aria-hidden="true"
+          />
+        </button>
+      )}
     </div>
   );
 }
+
+export default App;
